@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Checkout - Al Baraka Chicken</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .checkout-section {
+            background: var(--surface-color);
+            padding: var(--spacing-md);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--spacing-md);
+        }
+        .checkout-section h3 {
+            margin-bottom: var(--spacing-md);
+            font-size: 1.1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+        .payment-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .payment-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+        }
+        .payment-option input[type="radio"] {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary-color);
+        }
+        .payment-option.active {
+            border-color: var(--primary-color);
+            background-color: rgba(230, 57, 70, 0.05);
+        }
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="header-logo-link">
+            <img id="app-logo" src="images/logo.png" alt="Logo" class="header-logo">
+            <h1>Al Baraka Chicken</h1>
+        </a>
+        <a href="javascript:history.back()" style="font-size:0.9rem; font-weight:500;">Back to Cart</a>
+    </header>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p>Processing Order...</p>
+    </div>
+
+    <main class="container">
+        <form id="checkout-form">
+            <div class="checkout-section">
+                <h3>Delivery Information</h3>
+                <div class="form-group">
+                    <label for="name">Full Name *</label>
+                    <input type="text" id="name" class="form-control" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number *</label>
+                    <input type="tel" id="phone" class="form-control" required placeholder="e.g. +1234567890">
+                </div>
+                <div class="form-group">
+                    <label for="address">Delivery Address *</label>
+                    <textarea id="address" class="form-control" required rows="3" placeholder="123 Main St, Apt 4B"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Order Notes (Optional)</label>
+                    <textarea id="notes" class="form-control" rows="2" placeholder="e.g. Extra sauce, ring bell"></textarea>
+                </div>
+            </div>
+
+            <div class="checkout-section">
+                <h3>Payment Method</h3>
+                <div class="payment-options">
+                    <label class="payment-option active">
+                        <input type="radio" name="payment" value="cash" checked onchange="updatePaymentUI(this)">
+                        <span>Cash on Delivery</span>
+                    </label>
+                    <label class="payment-option" id="online-payment-wrapper">
+                        <input type="radio" name="payment" value="online" onchange="updatePaymentUI(this)">
+                        <span>Online Payment (Card)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="checkout-section">
+                <h3>Order Summary</h3>
+                <div id="order-summary-content"></div>
+                <div class="summary-total">
+                    <span>Total</span>
+                    <span id="order-total">$0.00</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: var(--spacing-md);">Place Order</button>
+        </form>
+    </main>
+
+    <script src="js/supabase-config.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // UI logic for payment selection
+        function updatePaymentUI(radio) {
+            document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('active'));
+            radio.closest('.payment-option').classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (cart.items.length === 0) {
+                alert("Your cart is empty");
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Populate summary
+            const summaryContainer = document.getElementById('order-summary-content');
+            let summaryHtml = '';
+            cart.items.forEach(item => {
+                summaryHtml += `
+                    <div class="summary-item">
+                        <span>${item.quantity}x ${item.name}</span>
+                        <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+            summaryContainer.innerHTML = summaryHtml;
+            document.getElementById('order-total').textContent = `$${cart.getTotal().toFixed(2)}`;
+
+            // Check if online payment is enabled in settings
+            try {
+                const { data, error } = await supabaseClient.from('settings').select('payment_methods').limit(1).single();
+                if (data && data.payment_methods) {
+                    if (data.payment_methods.online === false) {
+                        document.getElementById('online-payment-wrapper').style.display = 'none';
+                    }
+                }
+            } catch (err) {
+                console.log('Error fetching settings', err);
+            }
+
+            // Handle submission
+            document.getElementById('checkout-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const name = document.getElementById('name').value.trim();
+                const phone = document.getElementById('phone').value.trim();
+                const address = document.getElementById('address').value.trim();
+                const notes = document.getElementById('notes').value.trim();
+                const paymentMethod = document.querySelector('input[name="payment"]:checked').value;
+
+                if (!name || !phone || !address) {
+                    showToast('Please fill all required fields', 'error');
+                    return;
+                }
+
+                showLoading();
+
+                try {
+                    // Create order
+                    const { data: orderData, error: orderError } = await supabaseClient
+                        .from('orders')
+                        .insert([
+                            {
+                                customer_name: name,
+                                customer_phone: phone,
+                                customer_address: address,
+                                notes: notes,
+                                total_amount: cart.getTotal(),
+                                payment_method: paymentMethod,
+                                status: 'pending'
+                            }
+                        ])
+                        .select()
+                        .single();
+
+                    if (orderError) throw orderError;
+
+                    // Insert order items
+                    const orderItems = cart.items.map(item => ({
+                        order_id: orderData.id,
+                        menu_item_id: item.id,
+                        quantity: item.quantity,
+                        price_at_time: item.price
+                    }));
+
+                    const { error: itemsError } = await supabaseClient
+                        .from('order_items')
+                        .insert(orderItems);
+
+                    if (itemsError) throw itemsError;
+
+                    // Success
+                    console.log('[ORDER] Order created successfully', orderData.id);
+                    
+                    // Save info to sessionStorage to display on success page
+                    sessionStorage.setItem('last_order', JSON.stringify({
+                        id: orderData.id,
+                        total: orderData.total_amount,
+                        method: paymentMethod
+                    }));
+                    
+                    if (paymentMethod === 'online') {
+                        window.location.href = `payment.html?order_id=${orderData.id}&total=${orderData.total_amount}`;
+                    } else {
+                        cart.clear();
+                        window.location.href = 'success.html';
+                    }
+
+                } catch (err) {
+                    console.error('[ORDER] Failed to create order', err);
+                    showToast('Failed to place order. Please try again.', 'error');
+                } finally {
+                    hideLoading();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

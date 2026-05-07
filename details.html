@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Item Details - Al Baraka Chicken</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .details-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            background-color: #eee;
+            margin-bottom: var(--spacing-md);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+        }
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: var(--spacing-md);
+        }
+        .details-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .details-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .details-desc {
+            color: var(--text-muted);
+            margin-bottom: var(--spacing-lg);
+            font-size: 1rem;
+        }
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--surface-color);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .qty-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            min-width: 30px;
+            text-align: center;
+        }
+        .back-button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-main);
+            margin-bottom: var(--spacing-md);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="header-logo-link">
+            <img id="app-logo" src="images/logo.png" alt="Logo" class="header-logo">
+            <h1>Al Baraka Chicken</h1>
+        </a>
+        <a href="cart.html" class="cart-icon-container">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <span class="cart-badge">0</span>
+        </a>
+    </header>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <main class="container" id="details-container">
+        <a href="javascript:history.back()" class="back-button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Back to Menu
+        </a>
+        <!-- Content injected here -->
+    </main>
+
+    <!-- Scripts -->
+    <script src="js/supabase-config.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const itemId = urlParams.get('id');
+            let currentItem = null;
+            let quantity = 1;
+
+            if (!itemId) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            async function loadItemDetails() {
+                showLoading();
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('menu_items')
+                        .select('*')
+                        .eq('id', itemId)
+                        .single();
+
+                    if (error) throw error;
+                    if (!data) throw new Error('Item not found');
+
+                    currentItem = data;
+                    renderDetails();
+                } catch (err) {
+                    console.error('[DETAILS]', err);
+                    document.getElementById('details-container').innerHTML = `
+                        <div class="empty-state">
+                            <p>Item not found or an error occurred.</p>
+                            <button class="btn btn-primary mt-2" onclick="location.href='index.html'">Back to Menu</button>
+                        </div>
+                    `;
+                } finally {
+                    hideLoading();
+                }
+            }
+
+            function renderDetails() {
+                const container = document.getElementById('details-container');
+                const imgUrl = currentItem.image_url || 'https://placehold.co/800x600?text=No+Image';
+
+                container.innerHTML = `
+                    <a href="javascript:history.back()" class="back-button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        Back
+                    </a>
+                    <img src="${imgUrl}" alt="${currentItem.name}" class="details-image">
+                    <div class="details-header">
+                        <h2 class="details-title">${currentItem.name}</h2>
+                        <span class="details-price">$${Number(currentItem.price).toFixed(2)}</span>
+                    </div>
+                    <p class="details-desc">${currentItem.description || 'No description available.'}</p>
+                    
+                    <div class="quantity-control">
+                        <button class="qty-btn" onclick="updateQty(-1)">-</button>
+                        <span class="qty-value" id="qty-display">1</span>
+                        <button class="qty-btn" onclick="updateQty(1)">+</button>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="addToCart()">Add to Cart - $<span id="total-price">${Number(currentItem.price).toFixed(2)}</span></button>
+                `;
+            }
+
+            window.updateQty = function(change) {
+                if (quantity + change >= 1) {
+                    quantity += change;
+                    document.getElementById('qty-display').textContent = quantity;
+                    document.getElementById('total-price').textContent = (currentItem.price * quantity).toFixed(2);
+                }
+            };
+
+            window.addToCart = function() {
+                if (!currentItem) return;
+                const imgUrl = currentItem.image_url || 'https://placehold.co/400x300?text=No+Image';
+                cart.addItem({
+                    id: currentItem.id,
+                    name: currentItem.name,
+                    price: currentItem.price,
+                    image_url: imgUrl
+                }, quantity);
+                
+                // Reset quantity
+                quantity = 1;
+                document.getElementById('qty-display').textContent = quantity;
+                document.getElementById('total-price').textContent = Number(currentItem.price).toFixed(2);
+            };
+
+            loadItemDetails();
+        });
+    </script>
+</body>
+</html>

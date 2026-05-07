@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Al Baraka Chicken - Menu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* Menu Specific Styles */
+        .categories-scroll {
+            display: flex;
+            overflow-x: auto;
+            padding: var(--spacing-sm) 0;
+            margin-bottom: var(--spacing-md);
+            scrollbar-width: none; /* Firefox */
+        }
+        .categories-scroll::-webkit-scrollbar {
+            display: none; /* Safari and Chrome */
+        }
+        .category-chip {
+            padding: 8px 16px;
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            margin-right: var(--spacing-sm);
+            white-space: nowrap;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+        .category-chip.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--spacing-md);
+        }
+        @media (min-width: 600px) {
+            .menu-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        .menu-item-card {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+        }
+        .menu-item-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background-color: #eee;
+        }
+        .menu-item-content {
+            padding: var(--spacing-md);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .menu-item-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .menu-item-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: var(--spacing-md);
+            flex: 1;
+        }
+        .menu-item-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+        }
+        .menu-item-price {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+        .btn-add {
+            padding: 8px 16px;
+            border-radius: 20px;
+            min-height: 40px;
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="header-logo-link">
+            <img id="app-logo" src="images/logo.png" alt="Logo" class="header-logo">
+            <h1>Al Baraka Chicken</h1>
+        </a>
+        <a href="cart.html" class="cart-icon-container">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <span class="cart-badge">0</span>
+        </a>
+    </header>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading Menu...</p>
+    </div>
+
+    <main class="container">
+        <!-- Categories -->
+        <div class="categories-scroll" id="category-container">
+            <button class="category-chip active" data-category="all">All</button>
+            <button class="category-chip" data-category="Chicken">Chicken</button>
+            <button class="category-chip" data-category="Sandwiches">Sandwiches</button>
+            <button class="category-chip" data-category="Meals">Meals</button>
+            <button class="category-chip" data-category="Drinks">Drinks</button>
+        </div>
+
+        <!-- Menu Grid -->
+        <div class="menu-grid" id="menu-container">
+            <!-- Items injected here by JS -->
+        </div>
+        
+        <div id="empty-menu" class="empty-state hidden">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <p>No items found in this category.</p>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item active">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Menu
+        </a>
+        <a href="cart.html" class="nav-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+            Cart
+        </a>
+        <a href="contact.html" class="nav-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            Contact
+        </a>
+    </nav>
+
+    <!-- Scripts -->
+    <script src="js/supabase-config.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            let allItems = [];
+            
+            async function loadMenu() {
+                if (!isOnline()) return;
+                
+                showLoading();
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('menu_items')
+                        .select('*')
+                        .eq('is_available', true)
+                        .order('created_at', { ascending: false });
+                        
+                    if (error) throw error;
+                    
+                    allItems = data;
+                    renderMenu(allItems);
+                } catch (err) {
+                    console.error('[MENU] Error loading items:', err);
+                    showToast('Failed to load menu. Please try again.', 'error');
+                } finally {
+                    hideLoading();
+                }
+            }
+            
+            function renderMenu(items) {
+                const container = document.getElementById('menu-container');
+                const emptyState = document.getElementById('empty-menu');
+                
+                container.innerHTML = '';
+                
+                if (items.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+                
+                emptyState.classList.add('hidden');
+                
+                items.forEach(item => {
+                    const el = document.createElement('div');
+                    el.className = 'menu-item-card';
+                    
+                    const imgUrl = item.image_url || 'https://placehold.co/400x300?text=No+Image';
+                    
+                    el.innerHTML = `
+                        <img src="${imgUrl}" alt="${item.name}" class="menu-item-image" loading="lazy" onclick="location.href='details.html?id=${item.id}'">
+                        <div class="menu-item-content">
+                            <h3 class="menu-item-title" onclick="location.href='details.html?id=${item.id}'">${item.name}</h3>
+                            <p class="menu-item-desc">${item.description || ''}</p>
+                            <div class="menu-item-footer">
+                                <span class="menu-item-price">$${Number(item.price).toFixed(2)}</span>
+                                <button class="btn btn-primary btn-add" onclick="cart.addItem({id: '${item.id}', name: '${item.name}', price: ${item.price}, image_url: '${imgUrl}'})">Add</button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+            
+            // Category Filtering
+            const chips = document.querySelectorAll('.category-chip');
+            chips.forEach(chip => {
+                chip.addEventListener('click', (e) => {
+                    // Update UI
+                    chips.forEach(c => c.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    // Filter Data
+                    const category = e.target.dataset.category;
+                    if (category === 'all') {
+                        renderMenu(allItems);
+                    } else {
+                        const filtered = allItems.filter(item => item.category === category);
+                        renderMenu(filtered);
+                    }
+                });
+            });
+            
+            loadMenu();
+        });
+    </script>
+</body>
+</html>

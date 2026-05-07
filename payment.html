@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Secure Payment - Al Baraka Chicken</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .payment-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--surface-color);
+            padding: var(--spacing-lg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .card-icons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .card-icons img {
+            height: 30px;
+            opacity: 0.7;
+        }
+
+        .secure-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--success-color);
+            font-size: 0.9rem;
+            margin-bottom: var(--spacing-lg);
+            background: #e9f5f3;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .row-group {
+            display: flex;
+            gap: var(--spacing-md);
+        }
+        
+        .row-group .form-group {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="header-logo-link">
+            <img id="app-logo" src="images/logo.png" alt="Logo" class="header-logo">
+            <h1>Al Baraka Chicken</h1>
+        </a>
+    </header>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p>Processing Payment...</p>
+    </div>
+
+    <main class="container">
+        <div class="payment-container">
+            <h2 style="margin-bottom: var(--spacing-sm);">Secure Checkout</h2>
+            <div class="secure-badge">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                256-bit Secure Encryption
+            </div>
+
+            <form id="payment-form">
+                <div class="form-group">
+                    <label>Cardholder Name</label>
+                    <input type="text" class="form-control" placeholder="John Doe" required autocomplete="cc-name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Card Number</label>
+                    <input type="text" class="form-control" placeholder="0000 0000 0000 0000" maxlength="19" required autocomplete="cc-number">
+                </div>
+                
+                <div class="row-group">
+                    <div class="form-group">
+                        <label>Expiry Date</label>
+                        <input type="text" class="form-control" placeholder="MM/YY" maxlength="5" required autocomplete="cc-exp">
+                    </div>
+                    <div class="form-group">
+                        <label>CVV</label>
+                        <input type="text" class="form-control" placeholder="123" maxlength="4" required autocomplete="cc-csc">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="pay-btn" style="margin-top: var(--spacing-md);">Pay Now</button>
+                <button type="button" class="btn btn-secondary mt-2" onclick="history.back()">Cancel</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="js/supabase-config.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const orderId = urlParams.get('order_id');
+            const total = urlParams.get('total');
+            
+            if (!orderId) {
+                alert('Invalid session. Redirecting to home.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            if(total) {
+                document.getElementById('pay-btn').textContent = `Pay $${Number(total).toFixed(2)}`;
+            }
+
+            document.getElementById('payment-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showLoading();
+
+                // 1. Simulate secure payment processing delay (NOT SAVING CARD DATA)
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                try {
+                    // 2. Update Order Status in Supabase to 'paid'
+                    const { error } = await supabaseClient
+                        .from('orders')
+                        .update({ status: 'paid' })
+                        .eq('id', orderId);
+
+                    if (error) throw error;
+
+                    // 3. Update Session Storage for Success Page
+                    const orderInfo = sessionStorage.getItem('last_order');
+                    if (orderInfo) {
+                        const parsed = JSON.parse(orderInfo);
+                        parsed.method = 'online';
+                        sessionStorage.setItem('last_order', JSON.stringify(parsed));
+                    }
+                    
+                    // Clear cart
+                    cart.items = [];
+                    cart.saveCart();
+
+                    window.location.href = 'success.html';
+                } catch (err) {
+                    console.error('Payment verification failed:', err);
+                    alert('Error verifying payment. Please contact support.');
+                    hideLoading();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

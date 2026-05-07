@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Order Success - Al Baraka Chicken</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .success-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: var(--spacing-lg) 0;
+            min-height: 60vh;
+        }
+        .success-icon {
+            color: var(--success-color);
+            width: 80px;
+            height: 80px;
+            margin-bottom: var(--spacing-md);
+        }
+        .success-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: var(--spacing-sm);
+        }
+        .success-message {
+            color: var(--text-muted);
+            margin-bottom: var(--spacing-lg);
+        }
+        .order-card {
+            background: var(--surface-color);
+            padding: var(--spacing-md);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            width: 100%;
+            max-width: 400px;
+            text-align: left;
+            margin-bottom: var(--spacing-lg);
+        }
+        .order-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        .order-row.total {
+            font-weight: 700;
+            border-top: 1px solid var(--border-color);
+            padding-top: 8px;
+            margin-top: 8px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header" style="justify-content: center;">
+        <a href="index.html" class="header-logo-link">
+            <img id="app-logo" src="images/logo.png" alt="Logo" class="header-logo">
+            <h1>Order Confirmed</h1>
+        </a>
+    </header>
+
+    <main class="container">
+        <div class="success-container">
+            <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <h2 class="success-title">Thank You!</h2>
+            <p class="success-message">Your order has been placed successfully.</p>
+
+            <div class="order-card" id="order-details">
+                <!-- Injected via JS -->
+            </div>
+
+            <button class="btn btn-primary" onclick="location.href='index.html'">Back to Menu</button>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const orderInfo = sessionStorage.getItem('last_order');
+            const container = document.getElementById('order-details');
+            
+            if (orderInfo) {
+                const order = JSON.parse(orderInfo);
+                container.innerHTML = `
+                    <div class="order-row">
+                        <span style="color: var(--text-muted);">Order ID</span>
+                        <span style="font-family: monospace; font-size: 0.8rem;">${order.id.split('-')[0].toUpperCase()}</span>
+                    </div>
+                    <div class="order-row">
+                        <span style="color: var(--text-muted);">Payment Method</span>
+                        <span style="text-transform: capitalize;">${order.method}</span>
+                    </div>
+                    <div class="order-row">
+                        <span style="color: var(--text-muted);">Status</span>
+                        <span style="text-transform: capitalize; color: ${order.method === 'online' ? 'var(--success-color)' : 'var(--secondary-color)'}; font-weight: 600;">
+                            ${order.method === 'online' ? 'Paid' : 'Pending'}
+                        </span>
+                    </div>
+                    <div class="order-row total">
+                        <span>Total Amount</span>
+                        <span>$${Number(order.total).toFixed(2)}</span>
+                    </div>
+                `;
+            } else {
+                container.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
